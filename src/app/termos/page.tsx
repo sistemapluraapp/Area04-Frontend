@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { IconDeviceFloppy, IconFileText } from '@tabler/icons-react'
+import { IconDeviceFloppy, IconExternalLink, IconFileText } from '@tabler/icons-react'
 import PaginaAdmin, { ErroBanner } from '@/components/PaginaAdmin'
 import GlassCard from '@/components/GlassCard'
 import EditorRico from '@/components/EditorRico'
@@ -10,6 +10,18 @@ import { campoStyle } from '@/components/ItemEditavel'
 import { api, type Termo } from '@/lib/api'
 
 type Rascunho = { titulo: string; conteudo_html: string }
+
+// Endereço público de cada documento do rodapé de plura.app.br
+const URL_DOCUMENTO: Record<string, string> = {
+  termos_uso: 'https://plura.app.br/termos-de-uso',
+  termos_privacidade: 'https://plura.app.br/politica-de-privacidade',
+  termos_cookies: 'https://plura.app.br/politica-de-cookies',
+}
+
+const GRUPOS: { categoria: 'documento' | 'aceite'; rotulo: string }[] = [
+  { categoria: 'documento', rotulo: 'Documentos do site (rodapé)' },
+  { categoria: 'aceite', rotulo: 'Aceite em formulários' },
+]
 
 export default function TermosPage() {
   const [termos, setTermos] = useState<Termo[]>([])
@@ -52,7 +64,7 @@ export default function TermosPage() {
       const salvo = await api.salvarTermo(termo.chave, rascunho)
       setTermos((l) => l.map((t) => (t.chave === salvo.chave ? salvo : t)))
       setRascunho({ titulo: salvo.titulo, conteudo_html: salvo.conteudo_html })
-      setAviso('Termo salvo. O novo texto já aparece nos formulários.')
+      setAviso(salvo.categoria === 'documento' ? 'Documento salvo. O novo texto já aparece no site.' : 'Termo salvo. O novo texto já aparece nos formulários.')
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Erro ao salvar')
     } finally {
@@ -64,7 +76,7 @@ export default function TermosPage() {
     <PaginaAdmin
       atual="/termos"
       titulo="Termos e condições"
-      descricao="Textos que a pessoa precisa aceitar para criar a conta, criar uma página ou se inscrever em uma certificação. Ao salvar, o texto novo passa a valer para os próximos aceites."
+      descricao="Documentos públicos do site (Termos de Uso, Política de Privacidade e Política de Cookies, linkados no rodapé de plura.app.br) e textos que a pessoa precisa aceitar para criar a conta, criar uma página ou se inscrever em uma certificação. Ao salvar, o texto novo passa a valer na hora."
       largura={1240}
     >
       <ErroBanner mensagem={erro} />
@@ -75,21 +87,30 @@ export default function TermosPage() {
       )}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(220px, 260px) minmax(0, 1fr)', gap: '1.25rem', alignItems: 'start' }} className="comunicacao-grade">
-        <nav aria-label="Termos">
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '2px' }}>
-            {termos.map((t) => (
-              <li key={t.chave}>
-                <button
-                  type="button"
-                  onClick={() => selecionar(t)}
-                  aria-current={t.chave === chave ? 'true' : undefined}
-                  style={{ width: '100%', textAlign: 'left', padding: '0.5rem 0.75rem', borderRadius: '0.625rem', border: 'none', fontFamily: 'inherit', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer', background: t.chave === chave ? 'var(--c-accent-soft)' : 'transparent', color: t.chave === chave ? 'var(--c-text-blue)' : 'var(--c-text-2)' }}
-                >
-                  {t.nome}
-                </button>
-              </li>
-            ))}
-          </ul>
+        <nav aria-label="Termos" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          {GRUPOS.map((g) => {
+            const itens = termos.filter((t) => (t.categoria ?? 'aceite') === g.categoria)
+            if (!itens.length) return null
+            return (
+              <div key={g.categoria}>
+                <p style={{ margin: '0 0 0.375rem', padding: '0 0.75rem', fontSize: '0.6875rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--c-text-3)' }}>{g.rotulo}</p>
+                <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                  {itens.map((t) => (
+                    <li key={t.chave}>
+                      <button
+                        type="button"
+                        onClick={() => selecionar(t)}
+                        aria-current={t.chave === chave ? 'true' : undefined}
+                        style={{ width: '100%', textAlign: 'left', padding: '0.5rem 0.75rem', borderRadius: '0.625rem', border: 'none', fontFamily: 'inherit', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer', background: t.chave === chave ? 'var(--c-accent-soft)' : 'transparent', color: t.chave === chave ? 'var(--c-text-blue)' : 'var(--c-text-2)' }}
+                      >
+                        {t.nome}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )
+          })}
         </nav>
 
         {termo && rascunho && (
@@ -98,6 +119,11 @@ export default function TermosPage() {
               <div>
                 <h2 style={{ margin: 0, fontSize: '1.0625rem', fontWeight: 800 }}>{termo.nome}</h2>
                 {termo.descricao && <p style={{ margin: '0.25rem 0 0', fontSize: '0.8125rem', color: 'var(--c-text-2)' }}>{termo.descricao}</p>}
+                {URL_DOCUMENTO[termo.chave] && (
+                  <a href={URL_DOCUMENTO[termo.chave]} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', marginTop: '0.375rem', fontSize: '0.8125rem', fontWeight: 600, color: 'var(--c-text-blue)' }}>
+                    Ver no site <IconExternalLink size={14} aria-hidden />
+                  </a>
+                )}
               </div>
               <label style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
                 <span style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--c-input-label)' }}>Título *</span>
@@ -121,7 +147,7 @@ export default function TermosPage() {
 
             <GlassCard style={{ padding: '1.25rem' }}>
               <h2 style={{ margin: '0 0 0.75rem', fontSize: '1rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
-                <IconFileText size={18} aria-hidden /> Prévia do modal
+                <IconFileText size={18} aria-hidden /> {termo.categoria === 'documento' ? 'Prévia da página' : 'Prévia do modal'}
               </h2>
               <div style={{ padding: '1.25rem', borderRadius: '1rem', border: '1px solid var(--c-divider)', background: 'var(--c-glass-bg-sm)', maxHeight: '640px', overflowY: 'auto' }}>
                 <h3 style={{ margin: '0 0 0.75rem', fontSize: '1.125rem', fontWeight: 800 }}>{rascunho.titulo || 'Termos e condições'}</h3>

@@ -161,13 +161,12 @@ export function SettingsForm({ initial, tab: initialTab, pages, siteUrl }: { ini
 
           {tab === "privacidade" && (
             <div className="flex flex-col gap-4">
-              <Text
-                label="Texto da página de privacidade"
-                multiline
-                value={s.privacy_text}
-                onChange={(v) => set({ privacy_text: v })}
-                help={`Aparece em ${siteUrl}/privacidade. Vazio = usa um texto padrão sobre LGPD.`}
-              />
+              <p className="text-sm text-zinc-600">
+                A Política de Privacidade, os Termos de Uso e a Política de Cookies do site agora são editados em{" "}
+                <a href="/termos" className="font-semibold underline">Comunicação → Termos e condições</a>, no grupo
+                “Documentos do site”. Eles aparecem em {siteUrl}/politica-de-privacidade, {siteUrl}/termos-de-uso e{" "}
+                {siteUrl}/politica-de-cookies, com links no rodapé.
+              </p>
             </div>
           )}
 

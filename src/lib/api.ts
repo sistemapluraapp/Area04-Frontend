@@ -403,6 +403,9 @@ export interface Termo {
   chave: string
   nome: string
   descricao: string | null
+  /** 'documento': página pública no rodapé de plura.app.br; 'aceite': modal de aceite em formulário */
+  categoria?: 'aceite' | 'documento'
+  ordem?: number
   titulo: string
   conteudo_html: string
   atualizado_em: string
